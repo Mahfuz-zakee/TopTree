@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>TopTree: Generating 3D Tree Models from Aerial Images</title>
+  <meta name="description" content="TopTree reconstructs complete 3D tree models from a single top-down aerial image using a point-cloud-conditioned graph-generative model.">
+  <meta property="og:title" content="TopTree: Generating 3D Tree Models from Aerial Images">
+  <meta property="og:description" content="Approximate 3D reconstruction of trees from a single top-down RGB image of urban and forest scenes.">
+  <meta property="og:image" content="static/images/teaser.jpg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans:ital,wght@0,400;0,600;0,700;1,400&family=JetBrains+Mono&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="static/css/style.css">
+</head>
+<body>
+
+<!-- ============================== HEADER ============================== -->
+<header class="hero">
+  <div class="container narrow">
+    <h1 class="title"><span class="brand">TopTree</span>: Generating 3D Tree Models from Aerial Images</h1>
+
+    <!-- Author links can be added later, e.g. <a href="https://example.org">Name</a>. -->
+    <p class="authors">
+      <span class="author">Sarker Miraz Mahfuz<sup>1*</sup>,</span>
+      <span class="author">Niklas C. Koser<sup>1*</sup>,</span>
+      <span class="author">Xiaochen Zhou<sup>2</sup>,</span>
+      <span class="author">Yulong Dai<sup>3</sup>,</span>
+      <span class="author">Dominik L. Michels<sup>4</sup>,</span>
+      <span class="author">Wojtek Pałubicki<sup>5</sup>,</span>
+      <span class="author">Bedrich Benes<sup>3</sup>,</span>
+      <span class="author">Sören Pirk<sup>1</sup></span>
+    </p>
+    <p class="affiliations">
+      <span><sup>1</sup>Kiel University</span>
+      <span><sup>2</sup>Zoom</span>
+      <span><sup>3</sup>Purdue University</span>
+      <span><sup>4</sup>KAUST</span>
+      <span><sup>5</sup>Adam Mickiewicz University</span>
+    </p>
+    <p class="affiliations"><span><sup>*</sup>Equal contribution</span></p>
+
+    <!-- Update when the paper is accepted at a venue. -->
+    <p class="venue">arXiv preprint, 2026</p>
+
+    <!-- Buttons with class "disabled" are shown greyed out. -->
+    <nav class="links" aria-label="Paper resources">
+      <a class="button" href="https://arxiv.org/pdf/2612.36617">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2h8l6 6v14H6z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M14 2v6h6" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
+        Paper
+      </a>
+      <a class="button disabled" href="#" aria-disabled="true">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M10 9l5 3-5 3z" fill="currentColor"/></svg>
+        Video
+      </a>
+      <a class="button disabled" href="#" aria-disabled="true">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        Code
+      </a>
+      <a class="button" href="https://arxiv.org/abs/2612.36617">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v16H4z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 16l4-8 4 8M9.5 13h5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        arXiv
+      </a>
+    </nav>
+  </div>
+</header>
+
+<main>
+
+<!-- ============================== TEASER ============================== -->
+<section class="section teaser">
+  <div class="container">
+    <figure>
+      <img src="static/images/teaser.jpg" alt="A park reconstructed with 209 generated 3D trees, rendered from above over the original aerial image." class="zoomable">
+      <figcaption>
+        Given a top-down aerial image, <b>TopTree</b> approximately reconstructs complex 3D tree models for individual trees.
+        We predict depth and instance masks, back-project each tree crown into a point cloud, and generate a skeletal graph that fits its shape.
+        This scene contains 209 generated trees.
+      </figcaption>
+    </figure>
+  </div>
+</section>
+
+<!-- ============================== ABSTRACT ============================== -->
+<section class="section">
+  <div class="container narrow">
+    <h2>Abstract</h2>
+    <p class="abstract">
+      We present TopTree, a method for the approximate 3D reconstruction of trees from a single top-down RGB image of urban and forest scenes.
+      Reconstructing trees from top-down images is difficult and ill-posed because the upper canopy occludes the trunk and main branches, which existing methods first attempt to detect.
+      TopTree first segments individual trees, estimates metric depth and species labels, and back-projects each visible canopy into a point cloud.
+      Conditioned on this point cloud and the predicted species, a graph-generative neural network generates a plausible 3D skeletal branching structure, which is converted into branch geometry and completed with procedurally generated foliage.
+      We show that our method generates complex 3D tree models of various species, and we validate TopTree using established point-cloud and image-space metrics.
+      Complex tree models of up to 6,000 nodes can be generated in 5.4 seconds, while we can achieve an average scene IoU of 0.61.
+    </p>
+
+    <div class="stats" role="list">
+      <div class="stat" role="listitem"><span class="stat-value">6,000</span><span class="stat-label">nodes per tree, max.</span></div>
+      <div class="stat" role="listitem"><span class="stat-value">5.4 s</span><span class="stat-label">for a 6,000-node tree</span></div>
+      <div class="stat" role="listitem"><span class="stat-value">0.61</span><span class="stat-label">average scene IoU</span></div>
+      <div class="stat" role="listitem"><span class="stat-value">5</span><span class="stat-label">tree species</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================== VIDEO ============================== -->
+<section class="section alt">
+  <div class="container narrow">
+    <h2>Video</h2>
+    <!-- TODO: replace the placeholder with the video, e.g.
+         <div class="video"><iframe src="https://www.youtube.com/embed/VIDEO_ID" title="TopTree video" allowfullscreen></iframe></div>
+         or a local file:
+         <video class="video-file" src="static/videos/toptree.mp4" controls playsinline poster="static/images/teaser.jpg"></video> -->
+    <div class="video placeholder">
+      <span>Video coming soon</span>
+    </div>
+  </div>
+</section>
+
+<!-- ============================== OVERVIEW ============================== -->
+<section class="section">
+  <div class="container">
+    <h2>Overview</h2>
+    <figure>
+      <img src="static/images/overview.png" alt="Pipeline diagram: input, image data processing, tree extraction, skeletal graph generation, tree model generation, output." class="zoomable">
+    </figure>
+    <div class="narrow-text">
+      <p>
+        From a perspective top-down image captured by a UAV or satellite, we use existing foundation models to segment every tree, predict metric depth, estimate the camera, and classify the species.
+        Each tree crown becomes a point cloud that approximates the visible canopy.
+        Because the trunk and most of the inner branches stay hidden, we treat this point cloud as a <em>condition</em> for generative modelling rather than as geometry to reconstruct directly.
+      </p>
+      <p>
+        For each tree, our graph-generative model generates a 3D skeletal graph conditioned on the point cloud and species.
+        We turn the skeleton into a branch mesh, add procedural foliage, and place every tree at its estimated position.
+        The model is trained entirely on synthetic pairs of skeletons and top-down point clouds from procedurally generated trees, so it needs no ground-truth skeletons of real trees.
+      </p>
+    </div>
+  </div>
+</section>
+
+<!-- ============================== METHOD ============================== -->
+<section class="section alt">
+  <div class="container">
+    <h2>Method</h2>
+
+    <h3>1 &middot; From an aerial image to per-tree point clouds</h3>
+    <figure>
+      <img src="static/images/data.jpg" alt="Aerial input image, metric depth map, and instance masks." class="zoomable">
+      <figcaption>Input aerial image (a), metric depth from Depth&nbsp;Pro (b), and SAM&nbsp;3 instance masks of individual trees (c).</figcaption>
+    </figure>
+    <div class="split">
+      <figure>
+        <img src="static/images/pointcloud_prep.jpg" alt="Seven-step point cloud preparation for one maple tree." class="zoomable">
+      </figure>
+      <div>
+        <p>
+          The instance masks stencil the depth map, and the estimated camera back-projects every crown into a top-down point cloud.
+          A PointNet classifier trained on synthetic point clouds predicts the species.
+        </p>
+        <p>
+          Real point clouds differ from the synthetic training data: estimated depth can place them far above the ground, and segmentation returns blob-like crowns.
+          We therefore centre each cloud, shift it so its lowest point sits 1&nbsp;m above the root, scale it to the training size of its species, and pull 70% of the surface points down into the crown.
+          After generation, the skeleton is transformed back into the scene.
+        </p>
+      </div>
+    </div>
+
+    <h3>2 &middot; Skeletal graph representation</h3>
+    <figure>
+      <img src="static/images/graph_sequence.png" alt="A skeleton converted to an endpoint graph, an ordered node sequence, and padded tensors." class="zoomable">
+      <figcaption>
+        Each segment contributes its endpoint and radius as a graph node. A preorder traversal orders the nodes so every parent precedes its children,
+        and the sequence is padded to a fixed length of position, log-radius, parent-index and validity tensors.
+      </figcaption>
+    </figure>
+
+    <h3>3 &middot; Stage 1: continuous skeletal graph autoencoder</h3>
+    <figure>
+      <img src="static/images/stage1.png" alt="Stage 1 variational autoencoder with a Perceiver prior network." class="zoomable">
+      <figcaption>
+        A variational autoencoder compresses each graph of up to 6,064 node slots into 758&times;32 continuous latent vectors and decodes node positions, radii, validity, and parents.
+        Parents are chosen only among preceding nodes, so the output is always a rooted tree.
+        During training, a Perceiver network predicts the prior mean from the canopy point cloud.
+      </figcaption>
+    </figure>
+
+    <h3>4 &middot; Stage 2: conditional latent flow matching</h3>
+    <figure>
+      <img src="static/images/stage2.png" alt="Stage 2 diffusion transformer conditioned on point cloud and species." class="zoomable">
+      <figcaption>
+        A Diffusion Transformer transports Gaussian noise to the tree latent, conditioned on point-cloud features, species, and a predicted node count.
+        Besides the flow-matching loss, a canopy coverage loss keeps decoded branches inside the observed footprint, and a chain-angle loss suppresses zigzag branches.
+      </figcaption>
+    </figure>
+
+    <h3>5 &middot; Synthetic training data</h3>
+    <figure>
+      <img src="static/images/tree.jpg" alt="Procedural tree models, top-down rendering, depth estimate, and resulting point cloud." class="zoomable narrow-fig wide">
+      <figcaption>
+        Procedurally generated trees (a, b) are rendered from above (c); Depth&nbsp;Pro estimates their depth (e), from which we compute the conditioning point cloud (d).
+      </figcaption>
+    </figure>
+  </div>
+</section>
+
+<!-- ============================== RESULTS ============================== -->
+<section class="section">
+  <div class="container">
+    <h2>Results</h2>
+
+    <div class="carousel" data-autoplay="5000" role="region" aria-roledescription="carousel" aria-label="Results">
+      <div class="carousel-track" tabindex="0" aria-live="polite">
+
+        <figure class="slide" role="group" aria-roledescription="slide" aria-label="1 of 5">
+          <div class="slide-media">
+            <img src="static/images/result-scene.jpg" alt="Six scenes: aerial input, tree-free ground texture, and two renderings of the reconstructed forest." class="zoomable" loading="lazy">
+          </div>
+          <figcaption>
+            <b>Urban and forest scenes.</b>
+            From a single aerial image (first column), we remove the trees to get a ground texture (second column) and place the generated 3D trees at their estimated positions (third and fourth columns).
+            The scenes range from sparse groups of trees to dense parks and forests with strongly overlapping canopies.
+          </figcaption>
+        </figure>
+
+        <figure class="slide" role="group" aria-roledescription="slide" aria-label="2 of 5">
+          <div class="slide-media">
+            <img src="static/images/in_scene.jpg" alt="Ground-level view of a reconstructed scene with more than 100 trees." class="zoomable" loading="lazy">
+          </div>
+          <figcaption>
+            <b>Inside the scene.</b>
+            A ground-level view of a reconstructed scene with more than 100 trees: trunks, major branches, and twigs are all generated, without (left) and with (right) foliage.
+          </figcaption>
+        </figure>
+
+        <figure class="slide" role="group" aria-roledescription="slide" aria-label="3 of 5">
+          <div class="slide-media">
+            <img src="static/images/species.jpg" alt="Reference and predicted trees for poplar, maple, oak and pine at several growth stages." class="zoomable" loading="lazy">
+          </div>
+          <figcaption>
+            <b>Species and growth stages.</b>
+            Reference (left) and TopTree (right) models of poplar (a), maple (b), oak (c), and pine (d).
+            The predictions keep each species' characteristic shape, from the narrow crowns of poplar and pine to the broad canopies of maple and oak, and grow in size and complexity with age.
+          </figcaption>
+        </figure>
+
+        <figure class="slide" role="group" aria-roledescription="slide" aria-label="4 of 5">
+          <div class="slide-media">
+            <img src="static/images/birch.jpg" alt="Reference and predicted birch trees with different crown shapes." class="zoomable" loading="lazy">
+          </div>
+          <figcaption>
+            <b>Birch crowns.</b>
+            Reference (a) and predicted (b) birch trees with different crown shapes.
+            Conditioning on the point cloud reproduces the footprint, orientation, density, and asymmetry of each crown.
+          </figcaption>
+        </figure>
+
+        <figure class="slide" role="group" aria-roledescription="slide" aria-label="5 of 5">
+          <div class="slide-media">
+            <img src="static/images/single_growth.jpg" alt="A reconstructed 30-year-old tree grown procedurally to 50 years." class="zoomable" loading="lazy">
+          </div>
+          <figcaption>
+            <b>Beyond reconstruction.</b>
+            A procedural growth model continues a tree reconstructed from a top-down image (a) at about 30 years old (b, d) to about 50 years (c, e).
+          </figcaption>
+        </figure>
+
+      </div>
+
+      <button type="button" class="carousel-btn prev" aria-label="Previous result">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+      <button type="button" class="carousel-btn next" aria-label="Next result">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+      <div class="carousel-dots" role="group" aria-label="Choose result"></div>
+    </div>
+
+    <h3>Inference time</h3>
+    <div class="table-wrap">
+      <table>
+        <caption>Inference time on six real scenes (RTX A4500). Time per tree covers sampling, decoding, and repair.</caption>
+        <thead>
+          <tr><th>Scene</th><th>Trees</th><th>Time per tree [s] (mean)</th><th>Total [s]</th><th>Nodes</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>a</td><td>26</td><td>1.8&ndash;6.3 (4.0)</td><td>105</td><td>208&ndash;5,799</td></tr>
+          <tr><td>b</td><td>112</td><td>1.3&ndash;5.4 (2.9)</td><td>330</td><td>337&ndash;5,933</td></tr>
+          <tr><td>c</td><td>151</td><td>1.3&ndash;9.1 (3.3)</td><td>504</td><td>217&ndash;5,790</td></tr>
+          <tr><td>d</td><td>19</td><td>2.1&ndash;5.6 (3.9)</td><td>75</td><td>723&ndash;5,824</td></tr>
+          <tr><td>e</td><td>170</td><td>1.6&ndash;6.1 (3.3)</td><td>554</td><td>339&ndash;5,610</td></tr>
+          <tr><td>f</td><td>48</td><td>1.4&ndash;4.6 (2.3)</td><td>109</td><td>247&ndash;4,571</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<!-- ============================== COMPARISONS ============================== -->
+<section class="section alt">
+  <div class="container">
+    <h2>Comparison with prior work</h2>
+
+    <div class="tabs" role="tablist" aria-label="Compared methods">
+      <button role="tab" aria-selected="true" aria-controls="tab-treesformer" id="t-treesformer">TreesFormer</button>
+      <button role="tab" aria-selected="false" aria-controls="tab-adtree" id="t-adtree" tabindex="-1">AdTree</button>
+      <button role="tab" aria-selected="false" aria-controls="tab-treestructor" id="t-treestructor" tabindex="-1">TreeStructor</button>
+    </div>
+
+    <div class="tab-panel" role="tabpanel" id="tab-treesformer" aria-labelledby="t-treesformer">
+      <p class="lead">
+        TreesFormer is the closest prior work: it also reconstructs a tree skeleton from a single top-down view.
+        We compare on their data and metrics, and on ours, trained on the same 3,837 trees.
+      </p>
+      <figure>
+        <img src="static/images/cmp_treesformer.jpg" alt="TreesFormer (orange) and TopTree (green) skeletons over input point clouds, with coverage and spill per tree." class="zoomable">
+        <figcaption>TreesFormer (orange) and TopTree (green) on the TreesFormer dataset (1) and ours (2), over the input cloud (gray) and reference skeleton (light blue).</figcaption>
+      </figure>
+      <div class="table-wrap">
+        <table>
+          <caption>On our dataset, 220 validation trees, evaluated against the reference skeleton.</caption>
+          <thead><tr><th></th><th>NCD&darr;</th><th>F<sub>1</sub>&uarr;</th><th>COV&uarr;</th><th>Cloud cov.&uarr;</th><th>Spill&darr;</th></tr></thead>
+          <tbody>
+            <tr><td>Reference skeletons</td><td>&ndash;</td><td>&ndash;</td><td>&ndash;</td><td>99.6%</td><td>0.7%</td></tr>
+            <tr><td>TreesFormer</td><td>0.35</td><td>0.19</td><td>18%</td><td>76.2%</td><td>19.3%</td></tr>
+            <tr class="ours"><td>TopTree (ours)</td><td><b>0.13</b></td><td><b>0.46</b></td><td><b>47%</b></td><td><b>96.0%</b></td><td><b>4.5%</b></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="tab-panel" role="tabpanel" id="tab-adtree" aria-labelledby="t-adtree" hidden>
+      <p class="lead">
+        AdTree is a geometric reconstruction method for complete point clouds of isolated trees.
+        For a fair comparison we also evaluate on <b>complete point clouds</b>, using a TopTree variant adapted to this input.
+      </p>
+      <figure>
+        <img src="static/images/cmp_adtree.jpg" alt="Point cloud, reference, AdTree and TopTree skeletons for an oak and a pine, side and top views." class="zoomable narrow-fig wide">
+        <figcaption>Complete point cloud of an oak and a pine. AdTree follows the surface samples, whereas TopTree infers the skeleton beneath it.</figcaption>
+      </figure>
+      <div class="table-wrap">
+        <table>
+          <caption>Complete point clouds: mean of the per-species medians over 1,216 validation trees (maple, oak, pine).</caption>
+          <thead><tr><th></th><th>Rec. acc. [cm]&darr;</th><th>Chamfer [m]&darr;</th><th>F<sub>1</sub>@25&uarr;</th><th>&Delta;H [m]&darr;</th><th>Branch F<sub>1</sub>&uarr;</th></tr></thead>
+          <tbody>
+            <tr><td>Reference skeleton</td><td>5.07</td><td>0</td><td>1</td><td>0</td><td>1</td></tr>
+            <tr><td>AdTree</td><td><b>5.95</b></td><td>0.080</td><td>0.957</td><td>0.21</td><td>0.116</td></tr>
+            <tr class="ours"><td>TopTree (ours)</td><td>6.01</td><td><b>0.053</b></td><td><b>0.980</b></td><td><b>0.09</b></td><td><b>0.748</b></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="tab-panel" role="tabpanel" id="tab-treestructor" aria-labelledby="t-treestructor" hidden>
+      <p class="lead">
+        TreeStructor reconstructs trees from <b>complete point clouds</b> by retrieving branch parts from a library.
+        We compare branch surfaces against the ground-truth branch mesh on nine trees, three per species.
+      </p>
+      <figure>
+        <img src="static/images/cmp_treestructor.jpg" alt="Point cloud, reference, TreeStructor and TopTree branch surfaces for maple, oak and pine." class="zoomable narrow-fig wide">
+        <figcaption>Reconstructions from complete point clouds for a maple, an oak, and a pine, with foliage removed.</figcaption>
+      </figure>
+      <div class="stats compact" role="list">
+        <div class="stat" role="listitem"><span class="stat-value">3.1 <small>vs 12.8 cm</small></span><span class="stat-label">median Chamfer distance, lower on all 9 trees</span></div>
+        <div class="stat" role="listitem"><span class="stat-value">9.6% <small>vs 32.3%</small></span><span class="stat-label">median wood-volume error</span></div>
+        <div class="stat" role="listitem"><span class="stat-value">7.8% <small>vs 27.3%</small></span><span class="stat-label">median DBH error</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================== VALIDATION ============================== -->
+<section class="section">
+  <div class="container">
+    <h2>Validation</h2>
+
+    <h3>Image-space agreement</h3>
+    <figure>
+      <img src="static/images/iou.jpg" alt="Predicted SAM 3 instance masks next to masks rendered from the generated trees." class="zoomable">
+      <figcaption>
+        We render the generated trees from the input viewpoint with each tree in its mask colour and compare with the predicted masks (a vs b).
+        Across our scenes the average IoU is 0.61.
+      </figcaption>
+    </figure>
+
+    <h3>Fit to the input point cloud</h3>
+    <div class="table-wrap">
+      <table>
+        <caption>Coverage: share of input points near the skeleton. Spill: share of skeleton outside the input cloud. Mean over all validation trees.</caption>
+        <thead>
+          <tr><th rowspan="2">Species</th><th colspan="2">Coverage&uarr;</th><th colspan="2">Spill&darr;</th><th rowspan="2">Nodes</th></tr>
+          <tr><th>Reference</th><th>TopTree</th><th>Reference</th><th>TopTree</th></tr>
+        </thead>
+        <tbody>
+          <tr class="group"><td colspan="6">Top-down point clouds</td></tr>
+          <tr><td>Maple</td><td>99.3%</td><td>97.4%</td><td>0.6%</td><td>2.6%</td><td>122&ndash;5,901</td></tr>
+          <tr><td>Pine</td><td>100.0%</td><td>98.1%</td><td>0.0%</td><td>0.6%</td><td>201&ndash;5,940</td></tr>
+          <tr><td>Oak</td><td>99.4%</td><td>95.4%</td><td>2.1%</td><td>5.7%</td><td>176&ndash;5,597</td></tr>
+          <tr class="group"><td colspan="6">Complete point clouds</td></tr>
+          <tr><td>Maple</td><td>100.0%</td><td>99.5%</td><td>5.3%</td><td>7.4%</td><td>127&ndash;5,457</td></tr>
+          <tr><td>Pine</td><td>100.0%</td><td>100.0%</td><td>0.0%</td><td>0.0%</td><td>419&ndash;6,752</td></tr>
+          <tr><td>Oak</td><td>100.0%</td><td>99.9%</td><td>0.1%</td><td>0.3%</td><td>65&ndash;6,776</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<!-- ============================== BIBTEX ============================== -->
+<section class="section alt" id="bibtex">
+  <div class="container narrow">
+    <h2>BibTeX</h2>
+    <!-- Replace with the venue citation once the paper is published. -->
+    <div class="bibtex">
+      <button type="button" class="copy" data-copy="bibtex-code">Copy</button>
+<pre id="bibtex-code"><code>@misc{mahfuz2026toptree,
+  title         = {TopTree: Generating 3D Tree Models from Aerial Images},
+  author        = {Mahfuz, Sarker Miraz and Koser, Niklas C. and Zhou, Xiaochen and Dai, Yulong and Michels, Dominik L. and Pa{\l}ubicki, Wojtek and Benes, Bedrich and Pirk, S{\"o}ren},
+  year          = {2026},
+  eprint        = {2612.36617},
+  archivePrefix = {arXiv},
+  primaryClass  = {cs.CV},
+  url           = {https://arxiv.org/abs/2612.36617}
+}</code></pre>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer class="footer">
+  <div class="container narrow">
+    <p>
+      This page is licensed under a
+      <a href="https://creativecommons.org/licenses/by-sa/4.0/" rel="license">Creative Commons Attribution-ShareAlike 4.0 International License</a>.
+      Layout inspired by the <a href="https://github.com/nerfies/nerfies.github.io">Nerfies</a> project page.
+    </p>
+  </div>
+</footer>
+
+<!-- Lightbox for full-size figures -->
+<div class="lightbox" id="lightbox" hidden>
+  <button type="button" class="lightbox-close" aria-label="Close">&times;</button>
+  <img alt="">
+</div>
+
+<script src="static/js/main.js"></script>
+</body>
+</html>
